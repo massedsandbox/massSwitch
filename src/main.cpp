@@ -1,0 +1,66 @@
+#define NOMINMAX
+#include <windows.h>
+#include <d2d1.h>
+#include <dwrite.h>
+#include <xinput.h>
+#include <wrl/client.h>
+#include <string>
+#include <cmath>
+#include <algorithm>
+using Microsoft::WRL::ComPtr;
+ComPtr<ID2D1Factory> f; ComPtr<ID2D1HwndRenderTarget> rt; ComPtr<ID2D1SolidColorBrush> b; ComPtr<IDWriteFactory> dw;
+ComPtr<IDWriteTextFormat> font,large,smallFont;
+HWND win; bool dark=false, sound=true; int zone=1,game=0,app=-1,row=0,sub=0; float fx=0,fy=0,fw=0,fh=0,scroll=0; DWORD start; std::wstring user=L"Player";
+const wchar_t* games[]={L"Neon Runner",L"Pixel Adventure",L"massChess",L"Game Library",L"Arcade",L"Puzzle"};
+const wchar_t* apps[]={L"News",L"Nintendo eShop",L"Album",L"Controllers",L"System Settings",L"Sleep Mode"};
+const wchar_t* cats[]={L"Support",L"Airplane Mode",L"Screen Brightness",L"Screen Lock",L"Parental Controls",L"Internet",L"Data Management",L"Users",L"Mii",L"amiibo",L"Themes",L"Notifications",L"Sleep Mode",L"Controllers and Sensors",L"TV Settings",L"System"};
+D2D1_COLOR_F c(unsigned v,float a=1){return D2D1::ColorF(v,a);}
+unsigned ink(){return dark?0xffffff:0x333333;} unsigned bg(){return dark?0x2d2d2d:0xebebeb;}
+void color(unsigned v,float a=1){b->SetColor(c(v,a));}
+void rect(float x,float y,float w,float h,unsigned v){color(v);rt->FillRectangle(D2D1::RectF(x,y,x+w,y+h),b.Get());}
+void circle(float x,float y,float r,unsigned v){color(v);rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(x,y),r,r),b.Get());}
+void line(float x,float y,float X,float Y,unsigned v,float w=3){color(v);rt->DrawLine(D2D1::Point2F(x,y),D2D1::Point2F(X,Y),b.Get(),w);}
+void label(std::wstring s,float x,float y,float w,float h,IDWriteTextFormat* ft=nullptr,unsigned v=0xffffffff){color(v==0xffffffff?ink():v);rt->DrawText(s.c_str(),(UINT32)s.size(),ft?ft:font.Get(),D2D1::RectF(x,y,x+w,y+h),b.Get());}
+void outline(float x,float y,float w,float h,unsigned v,float thick=4){color(v);rt->DrawRectangle(D2D1::RectF(x,y,x+w,y+h),b.Get(),thick);}
+void icon(int i,float x,float y){unsigned v=i==0?0xe64c43:i==1?0xe99b29:i==2?0x359ecb:ink();circle(x,y,42,dark?0x414141:0xf7f7f7);
+if(i==0){rect(x-19,y-15,38,29,v);for(int j=0;j<3;j++)line(x-12,y-8+j*7,x+12,y-8+j*7,bg(),2);line(x-10,y+12,x-16,y+22,v,5);}
+if(i==1){rect(x-19,y-8,38,29,v);color(v);rt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(x,y-10),10,11),b.Get(),3);}
+if(i==2){rect(x-22,y-16,44,32,v);circle(x-11,y-6,4,0xffffff);line(x-18,y+11,x-4,y-1,0xffffff);line(x-4,y-1,x+4,y+7,0xffffff);line(x+4,y+7,x+14,y-4,0xffffff);}
+if(i==3){for(int j=0;j<2;j++){float a=x-19+j*22; color(v);rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(a,y-24,a+16,y+24),7,7),b.Get(),3);circle(a+8,y+(j?9:-9),4,v);}}
+if(i==4){circle(x,y,18,v);for(int j=0;j<8;j++){float a=j*0.785398f;line(x+cosf(a)*15,y+sinf(a)*15,x+cosf(a)*24,y+sinf(a)*24,v,8);}circle(x,y,8,dark?0x414141:0xf7f7f7);}
+if(i==5){color(v);rt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(x,y+2),19,19),b.Get(),4);rect(x-7,y-23,14,13,dark?0x414141:0xf7f7f7);line(x,y-24,x,y-2,v,4);}}
+void save(){HKEY k;if(RegCreateKeyExW(HKEY_CURRENT_USER,L"Software\\massSwitch",0,nullptr,0,KEY_WRITE,nullptr,&k,nullptr)==ERROR_SUCCESS){DWORD d=dark;RegSetValueExW(k,L"Dark",0,REG_DWORD,(BYTE*)&d,4);RegCloseKey(k);}}
+void focus(float x,float y,float w,float h){fx+=(x-fx)*.25f;fy+=(y-fy)*.25f;fw+=(w-fw)*.25f;fh+=(h-fh)*.25f;outline(fx,fy,fw,fh,dark?0x53e7df:0x00b7b5,4);}
+void draw(){if(!rt)return;rt->BeginDraw();auto sz=rt->GetSize();rt->SetTransform(D2D1::Matrix3x2F::Scale(sz.width/1280,sz.height/720));rt->Clear(c(bg()));
+SYSTEMTIME t;GetLocalTime(&t);wchar_t time[32];swprintf_s(time,L"%02d:%02d",t.wHour,t.wMinute);
+if(GetTickCount()-start<1600){label(L"massSwitch",490,310,400,80,large.Get());}
+else if(app==-1){circle(76,62,30,0x52a7c8);circle(76,54,10,0xffffff);circle(76,76,16,0xffffff);label(time,1000,42,100,40);for(int i=0;i<3;i++)line(1095+i*7,66,1095+i*7,60-i*6,ink(),4);outline(1155,49,40,20,ink(),2);rect(1159,53,30,12,ink());rect(1197,55,4,8,ink());
+scroll+=(std::max(0,game-3)*258.f-scroll)*.2f;
+rt->PushAxisAlignedClip(D2D1::RectF(64,160,1216,445),D2D1_ANTIALIAS_MODE_ALIASED);
+unsigned cols[]={0x245b78,0xa64c42,0x607b45,0x536c88,0x76538c,0xc28d42};
+for(int i=0;i<6;i++){float x=80+i*258-scroll;rect(x,184,244,244,cols[i]);circle(x+122,270,48,0xffffff);circle(x+122,270,39,cols[i]);label(games[i],x+12,363,220,55,font.Get(),0xffffff);}
+if(zone==1)focus(76+game*258-scroll,180,252,252);rt->PopAxisAlignedClip();
+if(zone==1)label(games[game],80,133,1100,40,large.Get());
+for(int i=0;i<6;i++)icon(i,390+i*100,535);
+if(zone==2){float x=390+row*100; color(dark?0x53e7df:0x00b7b5);rt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(x,535),47,47),b.Get(),4);label(apps[row],x-80,586,250,40);}
+if(zone==0)outline(41,27,70,70,0x00b7b5);
+line(64,650,1216,650,ink(),1);label(L"massSwitch",68,665,300,40,smallFont.Get());label(L"A  OK     +  Options",965,665,260,40,smallFont.Get());}
+else {label(app==6?L"User Page":apps[app],70,32,1100,70,large.Get());line(64,104,1216,104,ink(),1);
+if(app==4){int offset=std::max(0,row-8);for(int i=offset;i<16&&i<offset+9;i++){float y=126+(i-offset)*56;if(i==row){rect(65,y,360,52,dark?0x454545:0xffffff);outline(65,y,360,52,0x00b7b5,3);}label(cats[i],84,y+9,330,45);}
+line(450,122,450,630,ink(),1);label(cats[row],490,140,700,55,large.Get());
+if(row==10){label(L"Basic White",510,230,600,60);label(L"Basic Black",510,310,600,60);outline(490,dark?300:220,680,66,0x00b7b5,3);label(L"Press A to change theme",510,400,600,50);}
+else if(row==15){label(L"Current version: massSwitch Build 1",510,230,680,60);}
+else if(row==7){label(user,510,230,680,60);}
+else label(L"Local preview - setting unavailable",510,230,680,60);}
+else if(app==6){circle(190,230,65,0x52a7c8);label(user,300,190,600,70,large.Get());label(L"Profile",300,270,600,50);}
+else if(app==3){XINPUT_STATE st{};label(XInputGetState(0,&st)==ERROR_SUCCESS?L"Controller connected":L"No controller connected",100,180,1000,70);}
+else if(app==5){label(L"Sleep Mode",480,250,500,60,large.Get());label(L"A  Return to HOME",480,340,500,60);}
+else label(app==2?L"No screenshots":app==0?L"Welcome to massSwitch":L"Offline catalog",100,180,1000,70);
+line(64,650,1216,650,ink(),1);label(L"B  Back     A  OK",970,665,250,40,smallFont.Get());}
+if(rt->EndDraw()==D2DERR_RECREATE_TARGET){b.Reset();rt.Reset();}}
+void key(WPARAM k){if(k==VK_ESCAPE||k==VK_BACK){app=-1;return;}if(k==VK_F11){dark=!dark;save();return;}if(app==4){if(k==VK_UP)row=std::max(0,row-1);if(k==VK_DOWN)row=std::min(15,row+1);if(k==VK_RETURN&&row==10){dark=!dark;save();}return;}if(app>=0){if(k==VK_RETURN&&app==5)app=-1;return;}if(k==VK_UP)zone=std::max(0,zone-1);if(k==VK_DOWN)zone=std::min(2,zone+1);if(k==VK_LEFT){if(zone==1)game=std::max(0,game-1);if(zone==2)row=std::max(0,row-1);}if(k==VK_RIGHT){if(zone==1)game=std::min(5,game+1);if(zone==2)row=std::min(5,row+1);}if(k==VK_RETURN){if(zone==0)app=6;if(zone==2){app=row;row=0;}}}
+void target(){if(rt)return;RECT r;GetClientRect(win,&r);if(SUCCEEDED(f->CreateHwndRenderTarget(D2D1::RenderTargetProperties(),D2D1::HwndRenderTargetProperties(win,D2D1::SizeU(r.right,r.bottom)),rt.GetAddressOf())))rt->CreateSolidColorBrush(c(0),b.GetAddressOf());}
+LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case WM_SIZE:if(rt)rt->Resize(D2D1::SizeU(LOWORD(l),HIWORD(l)));return 0;case WM_KEYDOWN:key(w);return 0;case WM_TIMER:{static WORD prev=0;XINPUT_STATE st{};if(XInputGetState(0,&st)==ERROR_SUCCESS){WORD n=st.Gamepad.wButtons,p=n&~prev;const WORD bs[]={XINPUT_GAMEPAD_DPAD_UP,XINPUT_GAMEPAD_DPAD_DOWN,XINPUT_GAMEPAD_DPAD_LEFT,XINPUT_GAMEPAD_DPAD_RIGHT,XINPUT_GAMEPAD_A,XINPUT_GAMEPAD_B};const WPARAM ks[]={VK_UP,VK_DOWN,VK_LEFT,VK_RIGHT,VK_RETURN,VK_ESCAPE};for(int i=0;i<6;i++)if(p&bs[i])key(ks[i]);prev=n;}InvalidateRect(h,nullptr,FALSE);return 0;}case WM_PAINT:{PAINTSTRUCT p;BeginPaint(h,&p);target();draw();EndPaint(h,&p);return 0;}case WM_ERASEBKGND:return 1;case WM_DESTROY:PostQuitMessage(0);return 0;}return DefWindowProcW(h,m,w,l);}
+int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR,int n){if(FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,f.GetAddressOf())))return 1;if(FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED,__uuidof(IDWriteFactory),reinterpret_cast<IUnknown**>(dw.GetAddressOf()))))return 2;
+auto fmt=[&](float size,IDWriteTextFormat** out){return dw->CreateTextFormat(L"Segoe UI",nullptr,DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size,L"en-US",out);};if(FAILED(fmt(24,font.GetAddressOf()))||FAILED(fmt(32,large.GetAddressOf()))||FAILED(fmt(19,smallFont.GetAddressOf())))return 3;
+DWORD d=0,s=4;HKEY k;if(RegOpenKeyExW(HKEY_CURRENT_USER,L"Software\\massSwitch",0,KEY_READ,&k)==ERROR_SUCCESS){RegQueryValueExW(k,L"Dark",nullptr,nullptr,(BYTE*)&d,&s);RegCloseKey(k);}dark=d!=0;WNDCLASSW wc{};wc.hInstance=h;wc.lpfnWndProc=proc;wc.lpszClassName=L"massSwitch";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassW(&wc);start=GetTickCount();win=CreateWindowW(wc.lpszClassName,L"massSwitch - Build 1",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1296,759,nullptr,nullptr,h,nullptr);if(!win)return 4;ShowWindow(win,n);SetTimer(win,1,16,nullptr);MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}return 0;}
