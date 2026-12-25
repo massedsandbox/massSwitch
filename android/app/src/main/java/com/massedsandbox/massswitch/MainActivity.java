@@ -1,0 +1,43 @@
+package com.massedsandbox.massswitch;
+import android.app.*;
+import android.os.*;
+import android.view.*;
+import android.graphics.*;
+import android.content.*;
+import java.util.*;
+public class MainActivity extends Activity {
+ Shell shell;
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(5894);shell=new Shell();setContentView(shell);}
+ @Override public boolean dispatchKeyEvent(KeyEvent e){if(e.getAction()==KeyEvent.ACTION_DOWN&&shell!=null&&shell.key(e.getKeyCode()))return true;return super.dispatchKeyEvent(e);}
+ class Shell extends View {
+ Paint p=new Paint(3); Canvas c; float scale,ox,oy,focus=76; boolean dark,pad=true; int game=0,app=0,zone=0,screen=0,row=0,brightness=100; boolean airplane=false,notifications=true; float opacity=.55f; HashMap<Integer,String> held=new HashMap<>(); HashMap<Integer,Float> touchX=new HashMap<>(),touchY=new HashMap<>();
+ String[] games={"Neon Runner","Pixel Adventure","massChess","Game Library","Arcade","Puzzle"};
+ String[] apps={"News","Nintendo eShop","Album","Controllers","System Settings","Sleep Mode"};
+ String[] cats={"Support","Airplane Mode","Screen Brightness","Screen Lock","Parental Controls","Internet","Data Management","Users","Mii","amiibo","Themes","Notifications","Sleep Mode","Controllers and Sensors","TV Settings","System"};
+ int[] colors={0xff376ab0,0xffb84e53,0xff509679,0xff7862a8,0xffd69b46,0xff457e9a};
+ float player=640,obstacle=1100; int score=0; long last=0;
+ Shell(){super(MainActivity.this);setFocusableInTouchMode(true);dark=getPreferences(0).getBoolean("dark",false);}
+ int ink(){return dark?0xffffffff:0xff333333;} int bg(){return dark?0xff2d2d2d:0xffebebeb;}
+ void rect(float x,float y,float w,float h,int col){p.setColor(col);c.drawRect(x,y,x+w,y+h,p);}
+ void circle(float x,float y,float r,int col){p.setColor(col);c.drawCircle(x,y,r,p);}
+ void text(String s,float x,float y,float size,int col){p.setColor(col);p.setTextSize(size);p.setTypeface(Typeface.create("sans-serif",0));c.drawText(s,x,y,p);}
+ void center(String s,float x,float y,float size,int col){p.setTextSize(size);text(s,x-p.measureText(s)/2,y,size,col);}
+ void border(float x,float y,float w,float h,int col){p.setColor(col);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);c.drawRect(x,y,x+w,y+h,p);p.setStyle(Paint.Style.FILL);}
+ @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);c=canvas;scale=Math.min(getWidth()/1280f,getHeight()/720f);ox=(getWidth()-1280*scale)/2;oy=(getHeight()-720*scale)/2;c.drawColor(0xff111111);c.save();c.translate(ox,oy);c.scale(scale,scale);c.clipRect(0,0,1280,720);rect(0,0,1280,720,bg());
+ if(screen==0){circle(75,72,30,0xffd84542);center("M",75,82,30,-1);text(new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date())+"   Wi-Fi   ▰",1000,78,25,ink());float scroll=Math.max(0,game-3)*238;float target=76+game*238-scroll;focus+=(target-focus)*.25f;
+ text(games[game],80,158,28,ink());for(int i=0;i<6;i++){float x=80+i*238-scroll;rect(x,180,224,224,colors[i]);circle(x+112,280,48,0x55ffffff);center(games[i],x+112,375,19,-1);}if(zone==0)border(focus,176,232,232,0xff00bfc4);
+ for(int i=0;i<6;i++){float x=390+i*100;circle(x,510,36,dark?0xff444444:-1);center(new String[]{"N","S","A","C","⚙","⏻"}[i],x,522,32,i==1?0xffff8a00:ink());if(zone==1&&app==i){p.setColor(0xff00bfc4);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);c.drawCircle(x,510,43,p);p.setStyle(Paint.Style.FILL);}}if(zone==1)center(apps[app],640,580,24,ink());
+ }else if(screen==1){text("System Settings",70,75,38,ink());rect(0,105,410,510,dark?0xff242424:0xffdddddd);int first=Math.max(0,row-8);for(int i=first;i<Math.min(first+10,cats.length);i++){int y=115+(i-first)*49;if(i==row)rect(10,y,390,46,0xff00a7ad);text(cats[i],30,y+32,24,i==row?-1:ink());}text(cats[row],450,155,32,ink());String val=row==10?(dark?"Basic Black":"Basic White"):row==1?(airplane?"On":"Off"):row==2?brightness+"%":row==11?(notifications?"On":"Off"):row==13?"Virtual controller: "+(pad?"On":"Off"):"Select an option";text(val,460,230,28,ink());text("A  Change     B  Back",460,300,23,ink());
+ }else if(screen==2){rect(0,0,1280,720,0xff14213b);text("Neon Runner   "+score,60,75,32,-1);rect(0,560,1280,160,0xff253a55);if(held.containsValue("LEFT"))player-=7;if(held.containsValue("RIGHT"))player+=7;player=Math.max(60,Math.min(1220,player));obstacle-=8;if(obstacle<0){obstacle=1280;score++;}rect(player-25,490,50,65,0xff00e5d4);rect(obstacle,510,45,50,0xffff5266);if(Math.abs(player-obstacle)<40){score=0;obstacle=1280;}
+ }else{center(screen==3?"Sleep Mode":apps[app],640,270,44,ink());center("Press B or HOME to return",640,350,24,ink());}
+ rect(35,640,1210,2,ink());text("massSwitch",55,682,24,ink());text("B Back    A OK",1020,682,24,ink());
+ if(pad){int a=(int)(opacity*255);int col=(a<<24)|0x18202c;circle(145,475,83,col);circle(145,475,34,0x997f8997);button("↑",145,398,25);button("↓",145,552,25);button("←",68,475,25);button("→",222,475,25);button("X",1135,400,31);button("Y",1065,470,31);button("A",1205,470,31);button("B",1135,540,31);button("L",85,125,28);button("R",1195,125,28);button("−",235,75,23);button("+",1045,75,23);button("HOME",640,620,31);}
+ button(pad?"Hide":"Pad",640,32,25);c.restore();postInvalidateDelayed(screen==2?16:33);}
+ void button(String s,float x,float y,float r){circle(x,y,r,held.containsValue(s)?0xcc00a9b2:((int)(opacity*255)<<24)|0x18202c);center(s,x,y+7,s.length()>2?16:24,-1);}
+ void action(String k){if(k.equals("HOME")){screen=0;return;}if(k.equals("B")){screen=0;return;}if(k.equals("Hide")||k.equals("Pad")){pad=!pad;return;}if(screen==0){switch(k){case "LEFT":if(zone==0)game=Math.max(0,game-1);else app=Math.max(0,app-1);break;case "RIGHT":if(zone==0)game=Math.min(5,game+1);else app=Math.min(5,app+1);break;case "UP":zone=0;break;case "DOWN":zone=1;break;case "A":if(zone==0){if(game==0)screen=2;else if(game==2){try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://massedsandbox.github.io/massChess/")));}catch(Exception ignored){}}else{screen=4;app=0;}}else screen=app==4||app==3?1:app==5?3:4;break;}}else if(screen==1){if(k.equals("UP"))row=Math.max(0,row-1);if(k.equals("DOWN"))row=Math.min(cats.length-1,row+1);if(k.equals("A")){if(row==10){dark=!dark;getPreferences(0).edit().putBoolean("dark",dark).apply();}if(row==1)airplane=!airplane;if(row==11)notifications=!notifications;if(row==13)pad=!pad;}if(row==2&&k.equals("LEFT"))brightness=Math.max(10,brightness-10);if(row==2&&k.equals("RIGHT"))brightness=Math.min(100,brightness+10);}invalidate();}
+ boolean near(float x,float y,float a,float b,float r){return Math.hypot(x-a,y-b)<r;}
+ String hit(float x,float y){if(near(x,y,640,32,35))return pad?"Hide":"Pad";if(!pad)return null;if(near(x,y,145,475,110)){float dx=x-145,dy=y-475;return Math.abs(dx)>Math.abs(dy)?dx<0?"LEFT":"RIGHT":dy<0?"UP":"DOWN";}if(near(x,y,1135,400,36))return "X";if(near(x,y,1065,470,36))return "Y";if(near(x,y,1205,470,36))return "A";if(near(x,y,1135,540,36))return "B";if(near(x,y,640,620,38))return "HOME";if(near(x,y,85,125,32))return "L";if(near(x,y,1195,125,32))return "R";return null;}
+ @Override public boolean onTouchEvent(android.view.MotionEvent e){int i=e.getActionIndex(),id=e.getPointerId(i),a=e.getActionMasked();float x=(e.getX(i)-ox)/scale,y=(e.getY(i)-oy)/scale;if(a==0||a==5){String k=hit(x,y);if(k!=null){held.put(id,k);action(k);performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);}else if(screen==0){if(y>=180&&y<=404){int g=(int)((x-80+Math.max(0,game-3)*238)/238);if(g>=0&&g<6){if(zone==0&&game==g)action("A");else{zone=0;game=g;}}}else if(y>465&&y<555&&x>340&&x<945){app=Math.max(0,Math.min(5,Math.round((x-390)/100)));zone=1;action("A");}}else if(screen==1&&x<410&&y>115&&y<605){row=Math.min(15,Math.max(0,row-8)+(int)((y-115)/49));} }else if(a==2){for(int j=0;j<e.getPointerCount();j++){int n=e.getPointerId(j);String old=held.get(n);if(old!=null&&Arrays.asList("LEFT","RIGHT","UP","DOWN").contains(old)){String k=hit((e.getX(j)-ox)/scale,(e.getY(j)-oy)/scale);if(k!=null&&!k.equals(old)){held.put(n,k);action(k);}}}}else if(a==1||a==6)held.remove(id);else if(a==3)held.clear();invalidate();return true;}
+ boolean key(int k){String s=null;switch(k){case KeyEvent.KEYCODE_DPAD_LEFT:s="LEFT";break;case KeyEvent.KEYCODE_DPAD_RIGHT:s="RIGHT";break;case KeyEvent.KEYCODE_DPAD_UP:s="UP";break;case KeyEvent.KEYCODE_DPAD_DOWN:s="DOWN";break;case KeyEvent.KEYCODE_BUTTON_A:case KeyEvent.KEYCODE_ENTER:s="A";break;case KeyEvent.KEYCODE_BUTTON_B:case KeyEvent.KEYCODE_BACK:s="B";break;case KeyEvent.KEYCODE_BUTTON_START:s="HOME";break;}if(s==null)return false;action(s);return true;}
+ }
+}
