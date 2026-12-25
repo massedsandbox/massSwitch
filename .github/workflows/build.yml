@@ -27,7 +27,8 @@ jobs:
           '@ | Set-Content -Encoding utf8 icon.py
           python icon.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          '101 ICON "app.ico"' | Set-Content -Encoding ascii app.rc
+          [IO.File]::WriteAllBytes("avatar.png",[Convert]::FromBase64String((Get-Content assets/avatar.b64 -Raw).Trim()))
+          @('101 ICON "app.ico"','102 RCDATA "avatar.png"') | Set-Content -Encoding ascii app.rc
       - name: Compile
         shell: cmd
         run: |
@@ -35,7 +36,7 @@ jobs:
           where cl || exit /b 1
           mkdir build
           rc /nologo app.rc || exit /b 1
-          cl /nologo /std:c++17 /EHsc /O2 /MT /DUNICODE /D_UNICODE /I"packages\Microsoft.Web.WebView2.1.0.2903.40\build\native\include" src\main.cpp app.res /Fe:build\massSwitch.exe /link /SUBSYSTEM:WINDOWS d2d1.lib dwrite.lib xinput.lib user32.lib advapi32.lib gdi32.lib ole32.lib shlwapi.lib "packages\Microsoft.Web.WebView2.1.0.2903.40\build\native\x64\WebView2LoaderStatic.lib"
+          cl /nologo /std:c++17 /EHsc /O2 /MT /DUNICODE /D_UNICODE /I"packages\Microsoft.Web.WebView2.1.0.2903.40\build\native\include" src\main.cpp app.res /Fe:build\massSwitch.exe /link /SUBSYSTEM:WINDOWS d2d1.lib dwrite.lib xinput.lib user32.lib advapi32.lib gdi32.lib windowscodecs.lib ole32.lib shlwapi.lib "packages\Microsoft.Web.WebView2.1.0.2903.40\build\native\x64\WebView2LoaderStatic.lib"
       - uses: actions/upload-artifact@v4
         with:
           name: massSwitch-x64
