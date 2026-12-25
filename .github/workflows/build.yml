@@ -28,6 +28,8 @@ jobs:
           python icon.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           [IO.File]::WriteAllBytes("avatar.png",[Convert]::FromBase64String((Get-Content assets/avatar.b64 -Raw).Trim()))
+          python -c "from PIL import Image, ImageFilter; im=Image.open('avatar.png').convert('RGB'); im=im.resize((512,512),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(1.4)).filter(ImageFilter.UnsharpMask(radius=2,percent=85,threshold=4)); im.save('avatar.png')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           @('101 ICON "app.ico"','102 RCDATA "avatar.png"') | Set-Content -Encoding ascii app.rc
       - name: Compile
         shell: cmd
